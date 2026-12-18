@@ -1,0 +1,45 @@
+# Blend In
+
+A party word game for phones. Everyone joins the same party from their phone's browser. After a 3‑2‑1 countdown, every phone shows the topic and a **secret word**. One player secretly gets the **Faker** screen instead. Go around the room and each say one word out loud that hints you know the secret. Then vote on your phones for who's faking it.
+
+## How a round works
+
+1. **Join:** One person taps **Start a new party** and shares the 4-letter code or the invite link. Everyone else enters the code. You need 3 to 12 players.
+2. **Countdown:** The host taps **Start round**. All phones count down 3‑2‑1 together, then show the card. Phones vibrate, with a different pattern for the Faker.
+3. **Clues:** Real players see the topic, a grid of 16 words, and the secret word highlighted. The Faker sees the same grid with nothing highlighted. Tap the card to hide it from people nearby. The app shows a random speaking order.
+4. **Vote:** The host opens voting. Everyone taps the person they suspect, and the result is revealed once all votes are in.
+5. **Last chance:** If the Faker is caught, they tap the word they think was the secret.
+
+**Scoring:** If the Faker escapes (wrong person accused, or a tie), the Faker gets +2. If the Faker is caught but guesses the word, the Faker gets +1. If the Faker is caught and misses, everyone else gets +2.
+
+**Host options:** pick a topic or use Random (16 topics). You can also choose whether the Faker sees the topic; hiding it makes the game harder for the Faker.
+
+## Run it
+
+Requires Node 18 or later.
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+The server prints addresses like `http://192.168.1.20:3000`. Phones on the same Wi‑Fi open that address. To get an app icon, use **Share → Add to Home Screen** (iOS) or **Install app** (Android). It then opens full-screen like a native app.
+
+To play over the internet instead of on one Wi‑Fi, deploy it to any Node host that supports WebSockets (Render, Railway, Fly.io, etc.). Use `npm start` as the start command. The server reads the port from `PORT`.
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests simulate several phones connecting to a real server. They play full rounds and check that only the Faker misses the secret, that every scoring outcome is right, that a reconnecting player keeps their card, and that only the host can start.
+
+## Project layout
+
+- `server.js`: Express + Socket.IO server. It holds all game state and sends each phone only what that player is allowed to see.
+- `words.js`: the topics and their 16 words. Edit this file to add your own.
+- `public/`: the phone web app (vanilla JS, no build step) plus the PWA manifest and icons.

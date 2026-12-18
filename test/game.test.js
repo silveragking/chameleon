@@ -1,0 +1,131 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { io: Client } = require('socket.io-client');
+const { server, io } = require('../server');
+
+let url;
+test.before(() => new Promise((r) => server.listen(0, () => { url = `http://localhost:${server.address().port}`; r(); })));
+test.after(() => new Promise((r) => io.close(() => r())));
+
+function phone(name) {
+  const s = Client(url, { forceNew: true, transports: ['websocket'] });
+  const p = { s, name, state: null, id: `id-${name}`, toasts: [] };
+  s.on('state', (st) => { p.state = st; });
+  s.on('toast', (m) => p.toasts.push(m));
+  return p;
+}
+const until = async (fn, ms = 6000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (fn()) return; await new Promise((r) => setTimeout(r, 20)); }
+  throw new Error('timed out');
+};
+
+async function party(names) {
+  const ps = names.map(phone);
+  ps[0].s.emit('create', { name: ps[0].name, playerId: ps[0].id });
+  await until(() => ps[0].state);
+  const code = ps[0].state.code;
+  for (const p of ps.slice(1)) p.s.emit('join', { code, name: p.name, playerId: p.id });
+  await until(() => ps.every((p) => p.state && p.state.players.length === ps.length));
+  return ps;
+}
+
+async function dealRound(ps) {
+  const round = ps[0].state.roundNo + 1;
+  ps[0].s.emit('start');
+  await until(() => ps.every((p) => p.state.phase === 'countdown'));
+  await until(() => ps.every((p) => p.state.phase === 'clues' && p.state.roundNo === round));
+  return { faker: ps.find((p) => p.state.round.isFaker), others: ps.filter((p) => !p.state.round.isFaker) };
+}
+
+test('one faker, everyone else sees the same secret word', async () => {
+  const ps = await party(['Ann', 'Ben', 'Cat', 'Dan']);
+  const { faker, others } = await dealRound(ps);
+  assert.ok(faker);
+  assert.equal(others.length, 3);
+  assert.equal(faker.state.round.secret, null, 'faker must not get the secret');
+  const secret = others[0].state.round.secret;
+  assert.ok(secret);
+  for (const o of others) assert.equal(o.state.round.secret, secret);
+  assert.equal(faker.state.round.topic, others[0].state.round.topic);
+  ps.forEach((p) => p.s.close());
+});
+
+test('caught faker who guesses wrong gives everyone else points', async () => {
+  const ps = await party(['Ann', 'Ben', 'Cat', 'Dan']);
+  const { faker, others } = await dealRound(ps);
+  ps[0].s.emit('startVoting');
+  await until(() => ps.every((p) => p.state.phase === 'voting'));
+  for (const o of others) o.s.emit('vote', { targetId: faker.id });
+  faker.s.emit('vote', { targetId: others[0].id });
+  await until(() => ps.every((p) => p.state.phase === 'guessing'));
+  const secret = others[0].state.round.secret;
+  const wrong = faker.state.round.words.find((w) => w !== secret);
+  faker.s.emit('guess', { word: wrong });
+  await until(() => ps.every((p) => p.state.phase === 'results'));
+  assert.equal(faker.state.round.outcome, 'caught');
+  assert.equal(faker.state.round.secret, secret, 'secret revealed at the end');
+  for (const o of others) assert.equal(o.state.players.find((x) => x.id === o.id).score, 2);
+  assert.equal(ps[0].state.players.find((x) => x.id === faker.id).score, 0);
+  ps.forEach((p) => p.s.close());
+});
+
+test('caught faker who guesses right steals a point; wrong accusation lets faker escape', async () => {
+  const ps = await party(['Ann', 'Ben', 'Cat']);
+  let { faker, others } = await dealRound(ps);
+  ps[0].s.emit('startVoting');
+  await until(() => ps.every((p) => p.state.phase === 'voting'));
+  for (const o of others) o.s.emit('vote', { targetId: faker.id });
+  faker.s.emit('vote', { targetId: others[0].id });
+  await until(() => faker.state.phase === 'guessing');
+  faker.s.emit('guess', { word: others[0].state.round.secret.toUpperCase() });
+  await until(() => ps.every((p) => p.state.phase === 'results'));
+  assert.equal(ps[0].state.round.outcome, 'escaped-guess');
+  assert.equal(ps[0].state.players.find((x) => x.id === faker.id).score, 1);
+
+  const prevFaker = faker.id;
+  ({ faker, others } = await dealRound(ps));
+  assert.notEqual(faker.id, prevFaker, 'no faker twice in a row');
+  ps[0].s.emit('startVoting');
+  await until(() => ps.every((p) => p.state.phase === 'voting'));
+  // everyone piles on an innocent player
+  const innocent = others[0];
+  others[1].s.emit('vote', { targetId: innocent.id });
+  faker.s.emit('vote', { targetId: innocent.id });
+  innocent.s.emit('vote', { targetId: others[1].id });
+  await until(() => ps.every((p) => p.state.phase === 'results'));
+  assert.equal(ps[0].state.round.outcome, 'wrong-accused');
+  ps.forEach((p) => p.s.close());
+});
+
+test('reconnecting phone keeps its seat and its card', async () => {
+  const ps = await party(['Ann', 'Ben', 'Cat']);
+  await dealRound(ps);
+  const ben = ps[1];
+  const before = ben.state.round;
+  const code = ben.state.code;
+  ben.s.close();
+  await until(() => !ps[0].state.players.find((x) => x.id === ben.id).connected);
+  const again = phone('Ben');
+  again.id = ben.id;
+  again.s.emit('join', { code, playerId: ben.id });
+  await until(() => again.state && again.state.round);
+  assert.equal(again.state.round.isFaker, before.isFaker);
+  assert.equal(again.state.round.secret, before.secret);
+  assert.equal(again.state.players.length, 3);
+  [ps[0], ps[2], again].forEach((p) => p.s.close());
+});
+
+test('needs 3 players and only the host can start', async () => {
+  const ps = await party(['Ann', 'Ben']);
+  ps[0].s.emit('start');
+  await until(() => ps[0].toasts.length);
+  assert.match(ps[0].toasts[0], /at least 3/);
+  const cat = phone('Cat');
+  cat.s.emit('join', { code: ps[0].state.code, name: 'Cat', playerId: cat.id });
+  await until(() => cat.state);
+  cat.s.emit('start');
+  await until(() => cat.toasts.length);
+  assert.match(cat.toasts[0], /Only the host/);
+  [...ps, cat].forEach((p) => p.s.close());
+});
