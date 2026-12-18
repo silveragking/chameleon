@@ -176,12 +176,21 @@
       </section>`;
   }
 
+  function topicOptions(current) {
+    const opt = (value, label) => `<option value="${esc(value)}" ${value === current ? 'selected' : ''}>${esc(label)}</option>`;
+    const packs = Object.entries(state.packs);
+    return opt('Random', '🎲 Random: everything')
+      + `<optgroup label="Random from one pack">${packs.map(([p]) => opt(`Random:${p}`, `🎲 ${p}`)).join('')}</optgroup>`
+      + packs.map(([p, topics]) => `<optgroup label="${esc(p)}">${topics.map((t) => opt(t, t)).join('')}</optgroup>`).join('');
+  }
+
   function hostSettings() {
     const s = state.settings;
     return `<div class="settings">
       <label class="field">Topic
-        <select id="topic">${state.topics.map((t) => `<option ${t === s.topic ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+        <select id="topic">${topicOptions(s.topic)}</select>
       </label>
+      <p class="hint">${s.topic.startsWith('Random') ? '🎲 New random topic and new Faker every round.' : '🎲 New Faker every round. Topic stays the same.'}</p>
       <label class="check"><input type="checkbox" id="fakerSeesTopic" ${s.fakerSeesTopic ? 'checked' : ''}/>
         <span>Faker gets to see the topic <span class="muted">(easier for the Faker)</span></span></label>
     </div>`;

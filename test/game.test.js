@@ -129,3 +129,30 @@ test('needs 3 players and only the host can start', async () => {
   assert.match(cat.toasts[0], /Only the host/);
   [...ps, cat].forEach((p) => p.s.close());
 });
+
+test('random mode: new topic every round, no repeats until a pack runs out; faker never twice in a row', async () => {
+  const { PACKS } = require('../words');
+  const ps = await party(['Ann', 'Ben', 'Cat']);
+  // Places pack has 5 topics: 5 rounds must cover all 5, the 6th must differ from the 5th
+  ps[0].s.emit('settings', { topic: 'Random:Places' });
+  await until(() => ps[0].state.settings.topic === 'Random:Places');
+  const seen = [];
+  let lastFaker = null;
+  for (let i = 0; i < 6; i++) {
+    const { faker } = await dealRound(ps);
+    seen.push(ps[0].state.round.topic);
+    assert.notEqual(faker.id, lastFaker, 'faker repeated');
+    lastFaker = faker.id;
+    ps[0].s.emit('toLobby');
+    await until(() => ps[0].state.phase === 'lobby');
+  }
+  const places = Object.keys(PACKS.Places);
+  assert.deepEqual([...seen.slice(0, 5)].sort(), [...places].sort());
+  assert.ok(seen.every((t) => places.includes(t)));
+  assert.notEqual(seen[5], seen[4]);
+  // a bogus setting is ignored
+  ps[0].s.emit('settings', { topic: 'Random:Nope' });
+  ps[0].s.emit('settings', { topic: 'Movies' });
+  await until(() => ps[0].state.settings.topic === 'Movies');
+  ps.forEach((p) => p.s.close());
+});

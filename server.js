@@ -4,7 +4,7 @@ const http = require('http');
 const crypto = require('crypto');
 const express = require('express');
 const { Server } = require('socket.io');
-const TOPICS = require('./words');
+const { PACKS, TOPICS } = require('./words');
 
 const PORT = process.env.PORT || 3000;
 const COUNTDOWN_MS = 3500;
@@ -53,6 +53,7 @@ function createRoom() {
     roundNo: 0,
     timer: null,
     lastFaker: null,
+    usedTopics: new Set(), // topics already played, so Random doesn't repeat until they run out
   };
   rooms.set(room.code, room);
   return room;
@@ -81,7 +82,7 @@ function viewFor(room, playerId) {
     phase: room.phase,
     roundNo: room.roundNo,
     settings: room.settings,
-    topics: ['Random', ...Object.keys(TOPICS)],
+    packs: Object.fromEntries(Object.entries(PACKS).map(([name, topics]) => [name, Object.keys(topics)])),
     minPlayers: MIN_PLAYERS,
     players: [...room.players.values()].map((p) => ({
       id: p.id, name: p.name, connected: p.connected, score: p.score,
@@ -133,11 +134,34 @@ function broadcast(room) {
   }
 }
 
+// 'Random' = any topic, 'Random:<pack>' = any topic in that pack, otherwise a fixed topic name.
+function isValidTopicSetting(t) {
+  if (t === 'Random') return true;
+  if (t.startsWith('Random:')) return t.slice(7) in PACKS;
+  return t in TOPICS;
+}
+
+function pickTopic(room) {
+  const t = room.settings.topic;
+  if (t in TOPICS) return t;
+  const pool = t.startsWith('Random:') && PACKS[t.slice(7)] ? Object.keys(PACKS[t.slice(7)]) : Object.keys(TOPICS);
+  let fresh = pool.filter((name) => !room.usedTopics.has(name));
+  if (!fresh.length) {
+    // every topic in this pool has been played: start over, but never repeat the one just played
+    pool.forEach((name) => room.usedTopics.delete(name));
+    fresh = pool.filter((name) => name !== room.lastTopic);
+    if (!fresh.length) fresh = pool;
+  }
+  const topic = fresh[rand(fresh.length)];
+  room.usedTopics.add(topic);
+  room.lastTopic = topic;
+  return topic;
+}
+
 function startRound(room) {
   const players = connectedPlayers(room);
   if (players.length < MIN_PLAYERS) return `Need at least ${MIN_PLAYERS} players`;
-  const topicNames = Object.keys(TOPICS);
-  const topic = room.settings.topic in TOPICS ? room.settings.topic : topicNames[rand(topicNames.length)];
+  const topic = pickTopic(room);
   const words = TOPICS[topic];
   const ids = players.map((p) => p.id);
   // avoid giving the same person the faker role twice in a row when possible
@@ -294,7 +318,7 @@ io.on('connection', (socket) => {
 
   socket.on('settings', (s = {}) => {
     if (!hostOnly() || room.phase !== 'lobby' && room.phase !== 'results') return;
-    if (typeof s.topic === 'string' && (s.topic === 'Random' || s.topic in TOPICS)) room.settings.topic = s.topic;
+    if (typeof s.topic === 'string' && isValidTopicSetting(s.topic)) room.settings.topic = s.topic;
     if (typeof s.fakerSeesTopic === 'boolean') room.settings.fakerSeesTopic = s.fakerSeesTopic;
     broadcast(room);
   });

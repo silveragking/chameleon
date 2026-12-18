@@ -12,7 +12,9 @@ A party word game for phones. Everyone joins the same party from their phone's b
 
 **Scoring:** If the Faker escapes (wrong person accused, or a tie), the Faker gets +2. If the Faker is caught but guesses the word, the Faker gets +1. If the Faker is caught and misses, everyone else gets +2.
 
-**Host options:** pick a topic or use Random (16 topics). You can also choose whether the Faker sees the topic; hiding it makes the game harder for the Faker.
+**Topics:** there are 53 topics in 8 packs: Quirky, Media & Pop Culture, Modern Life, History, Famous Names, Places, Ideas & Feelings, and Everyday. The Faker is re-picked randomly every round, and never goes twice in a row. With **Random** (the default), every round also gets a new topic, and no topic repeats until all of them have been played. The host can also pick **Random from one pack** or one fixed topic.
+
+**Host options:** the host can choose whether the Faker sees the topic; hiding it makes the game harder for the Faker.
 
 ## Run it
 
