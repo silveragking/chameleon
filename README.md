@@ -28,7 +28,15 @@ npm start
 
 The server prints addresses like `http://192.168.1.20:3000`. Phones on the same Wi‑Fi open that address. To get an app icon, use **Share → Add to Home Screen** (iOS) or **Install app** (Android). It then opens full-screen like a native app.
 
-To play over the internet instead of on one Wi‑Fi, deploy it to any Node host that supports WebSockets (Render, Railway, Fly.io, etc.). Use `npm start` as the start command. The server reads the port from `PORT`.
+### Play online (Render)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/silveragking/chameleon)
+
+`render.yaml` sets up a free Render web service. Click the button, sign in to Render, and click **Deploy Blueprint**. After about 2 minutes you'll get a URL like `https://blend-in.onrender.com` to send to everyone. New pushes redeploy automatically.
+
+On Render's free plan, the server sleeps after 15 minutes with nobody connected. The first visit after that takes about 30–60 seconds to wake it. Games live in memory, so a redeploy or restart ends any party in progress.
+
+Any other Node host with WebSocket support also works (Railway, Fly.io, etc.). Use `npm start` to start it. The server reads the port from `PORT`.
 
 ## Tests
 
