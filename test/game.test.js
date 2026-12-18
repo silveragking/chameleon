@@ -156,3 +156,23 @@ test('random mode: new topic every round, no repeats until a pack runs out; fake
   await until(() => ps[0].state.settings.topic === 'Movies');
   ps.forEach((p) => p.s.close());
 });
+
+test('spicy switch: off keeps Spicy topics out of Random, on lets them in', async () => {
+  const { PACKS, TOPICS } = require('../words');
+  const spicy = Object.keys(PACKS.Spicy);
+  const ps = await party(['Ann', 'Ben', 'Cat']);
+  assert.equal(ps[0].state.settings.spicy, true, 'spicy is on by default');
+  ps[0].s.emit('settings', { spicy: false });
+  await until(() => ps[0].state.settings.spicy === false);
+  const total = Object.keys(TOPICS).length - spicy.length;
+  const seen = new Set();
+  for (let i = 0; i < total; i++) {
+    await dealRound(ps);
+    seen.add(ps[0].state.round.topic);
+    ps[0].s.emit('toLobby');
+    await until(() => ps[0].state.phase === 'lobby');
+  }
+  assert.equal(seen.size, total, 'every non-spicy topic played once');
+  assert.ok(![...seen].some((t) => spicy.includes(t)), 'no spicy topic while switched off');
+  ps.forEach((p) => p.s.close());
+});

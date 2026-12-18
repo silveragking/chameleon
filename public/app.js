@@ -191,6 +191,8 @@
         <select id="topic">${topicOptions(s.topic)}</select>
       </label>
       <p class="hint">${s.topic.startsWith('Random') ? '🎲 New random topic and new Faker every round.' : '🎲 New Faker every round. Topic stays the same.'}</p>
+      ${s.topic === 'Random' ? `<label class="check"><input type="checkbox" id="spicy" ${s.spicy ? 'checked' : ''}/>
+        <span>Include 🌶️ Spicy topics <span class="muted">(politics, culture war, hot takes)</span></span></label>` : ''}
       <label class="check"><input type="checkbox" id="fakerSeesTopic" ${s.fakerSeesTopic ? 'checked' : ''}/>
         <span>Faker gets to see the topic <span class="muted">(easier for the Faker)</span></span></label>
     </div>`;
@@ -419,6 +421,7 @@
 
   $app.addEventListener('change', (e) => {
     if (e.target.id === 'topic') socket.emit('settings', { topic: e.target.value });
+    if (e.target.id === 'spicy') socket.emit('settings', { spicy: e.target.checked });
     if (e.target.id === 'fakerSeesTopic') socket.emit('settings', { fakerSeesTopic: e.target.checked });
   });
 

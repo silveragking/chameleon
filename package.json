@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "COUNTDOWN_MS=50 node --test"
   },
   "repository": {
     "type": "git",

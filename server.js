@@ -7,7 +7,7 @@ const { Server } = require('socket.io');
 const { PACKS, TOPICS } = require('./words');
 
 const PORT = process.env.PORT || 3000;
-const COUNTDOWN_MS = 3500;
+const COUNTDOWN_MS = Number(process.env.COUNTDOWN_MS) || 3500;
 const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 12;
 
@@ -48,7 +48,7 @@ function createRoom() {
     hostId: null,
     players: new Map(), // playerId -> { id, name, socketId, connected, score }
     phase: 'lobby', // lobby | countdown | clues | voting | guessing | results
-    settings: { topic: 'Random', fakerSeesTopic: true },
+    settings: { topic: 'Random', fakerSeesTopic: true, spicy: true },
     round: null,
     roundNo: 0,
     timer: null,
@@ -144,7 +144,13 @@ function isValidTopicSetting(t) {
 function pickTopic(room) {
   const t = room.settings.topic;
   if (t in TOPICS) return t;
-  const pool = t.startsWith('Random:') && PACKS[t.slice(7)] ? Object.keys(PACKS[t.slice(7)]) : Object.keys(TOPICS);
+  let pool;
+  if (t.startsWith('Random:') && PACKS[t.slice(7)]) pool = Object.keys(PACKS[t.slice(7)]);
+  else {
+    pool = Object.entries(PACKS)
+      .filter(([name]) => room.settings.spicy || name !== 'Spicy')
+      .flatMap(([, topics]) => Object.keys(topics));
+  }
   let fresh = pool.filter((name) => !room.usedTopics.has(name));
   if (!fresh.length) {
     // every topic in this pool has been played: start over, but never repeat the one just played
@@ -320,6 +326,7 @@ io.on('connection', (socket) => {
     if (!hostOnly() || room.phase !== 'lobby' && room.phase !== 'results') return;
     if (typeof s.topic === 'string' && isValidTopicSetting(s.topic)) room.settings.topic = s.topic;
     if (typeof s.fakerSeesTopic === 'boolean') room.settings.fakerSeesTopic = s.fakerSeesTopic;
+    if (typeof s.spicy === 'boolean') room.settings.spicy = s.spicy;
     broadcast(room);
   });
 
