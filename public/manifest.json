@@ -1,7 +1,7 @@
 {
   "name": "Blend In",
   "short_name": "Blend In",
-  "description": "A party word game: one of you is faking it.",
+  "description": "A party word game: one of you is the Mimic.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

@@ -48,11 +48,11 @@ function createRoom() {
     hostId: null,
     players: new Map(), // playerId -> { id, name, socketId, connected, score }
     phase: 'lobby', // lobby | countdown | clues | voting | guessing | results
-    settings: { topic: 'Random', fakerSeesTopic: true, spicy: true },
+    settings: { topic: 'Random', mimicSeesTopic: true, spicy: true },
     round: null,
     roundNo: 0,
     timer: null,
-    lastFaker: null,
+    lastMimic: null,
     usedTopics: new Set(), // topics already played, so Random doesn't repeat until they run out
   };
   rooms.set(room.code, room);
@@ -95,14 +95,14 @@ function viewFor(room, playerId) {
 
   if (r && room.phase !== 'lobby' && room.phase !== 'countdown') {
     const playing = inRound(room, playerId);
-    const isFaker = r.fakerId === playerId;
+    const isMimic = r.mimicId === playerId;
     const revealAll = room.phase === 'results';
     view.round = {
       playing,
-      isFaker: playing ? isFaker : false,
-      topic: !playing || !isFaker || room.settings.fakerSeesTopic || revealAll ? r.topic : null,
-      words: !playing || !isFaker || room.settings.fakerSeesTopic || revealAll ? r.words : null,
-      secret: (playing && !isFaker) || revealAll ? r.secret : null,
+      isMimic: playing ? isMimic : false,
+      topic: !playing || !isMimic || room.settings.mimicSeesTopic || revealAll ? r.topic : null,
+      words: !playing || !isMimic || room.settings.mimicSeesTopic || revealAll ? r.words : null,
+      secret: (playing && !isMimic) || revealAll ? r.secret : null,
       order: r.order,
       myVote: r.votes[playerId] || null,
       votesIn: Object.keys(r.votes).length,
@@ -112,9 +112,9 @@ function viewFor(room, playerId) {
     if (room.phase === 'guessing' || revealAll) {
       view.round.tally = r.tally;
       view.round.votes = r.votes;
-      view.round.fakerId = r.fakerId;
-      // during guessing the faker must see the grid to pick from, even if topic was hidden
-      if (room.phase === 'guessing' && isFaker) {
+      view.round.mimicId = r.mimicId;
+      // during guessing the mimic must see the grid to pick from, even if topic was hidden
+      if (room.phase === 'guessing' && isMimic) {
         view.round.topic = r.topic;
         view.round.words = r.words;
       }
@@ -170,16 +170,16 @@ function startRound(room) {
   const topic = pickTopic(room);
   const words = TOPICS[topic];
   const ids = players.map((p) => p.id);
-  // avoid giving the same person the faker role twice in a row when possible
-  const pool = ids.length > 1 ? ids.filter((id) => id !== room.lastFaker) : ids;
-  const fakerId = pool[rand(pool.length)];
-  room.lastFaker = fakerId;
+  // avoid giving the same person the mimic role twice in a row when possible
+  const pool = ids.length > 1 ? ids.filter((id) => id !== room.lastMimic) : ids;
+  const mimicId = pool[rand(pool.length)];
+  room.lastMimic = mimicId;
   room.roundNo += 1;
   room.round = {
     topic,
     words,
     secret: words[rand(words.length)],
-    fakerId,
+    mimicId,
     playerIds: ids,
     order: shuffle(ids),
     votes: {},
@@ -203,7 +203,7 @@ function tallyVotes(room) {
   const max = Math.max(0, ...Object.values(tally));
   const top = Object.keys(tally).filter((id) => tally[id] === max);
   r.accusedId = top.length === 1 ? top[0] : null; // a tie means nobody is accused
-  if (r.accusedId === r.fakerId) {
+  if (r.accusedId === r.mimicId) {
     room.phase = 'guessing';
   } else {
     finishRound(room, r.accusedId ? 'wrong-accused' : 'tie');
@@ -221,13 +221,13 @@ function finishRound(room, outcome) {
     points[id] = (points[id] || 0) + n;
   };
   if (outcome === 'caught') {
-    // faker caught and missed the word: everyone else scores
-    r.playerIds.filter((id) => id !== r.fakerId).forEach((id) => give(id, 2));
+    // mimic caught and missed the word: everyone else scores
+    r.playerIds.filter((id) => id !== r.mimicId).forEach((id) => give(id, 2));
   } else if (outcome === 'escaped-guess') {
-    give(r.fakerId, 1);
+    give(r.mimicId, 1);
   } else {
-    // tie or wrong person accused: faker gets away with it
-    give(r.fakerId, 2);
+    // tie or wrong person accused: mimic gets away with it
+    give(r.mimicId, 2);
   }
   r.points = points;
   room.phase = 'results';
@@ -240,8 +240,8 @@ function removePlayer(room, playerId) {
     for (const [voter, target] of Object.entries(room.round.votes)) {
       if (target === playerId) delete room.round.votes[voter];
     }
-    if (room.round.fakerId === playerId && ['countdown', 'clues', 'voting', 'guessing'].includes(room.phase)) {
-      // the faker left; abandon the round
+    if (room.round.mimicId === playerId && ['countdown', 'clues', 'voting', 'guessing'].includes(room.phase)) {
+      // the mimic left; abandon the round
       clearTimeout(room.timer);
       room.phase = 'lobby';
       room.round = null;
@@ -325,7 +325,7 @@ io.on('connection', (socket) => {
   socket.on('settings', (s = {}) => {
     if (!hostOnly() || room.phase !== 'lobby' && room.phase !== 'results') return;
     if (typeof s.topic === 'string' && isValidTopicSetting(s.topic)) room.settings.topic = s.topic;
-    if (typeof s.fakerSeesTopic === 'boolean') room.settings.fakerSeesTopic = s.fakerSeesTopic;
+    if (typeof s.mimicSeesTopic === 'boolean') room.settings.mimicSeesTopic = s.mimicSeesTopic;
     if (typeof s.spicy === 'boolean') room.settings.spicy = s.spicy;
     broadcast(room);
   });
@@ -361,7 +361,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('guess', ({ word } = {}) => {
-    if (!room || room.phase !== 'guessing' || room.round.fakerId !== playerId) return;
+    if (!room || room.phase !== 'guessing' || room.round.mimicId !== playerId) return;
     const r = room.round;
     r.guess = clean(word, 40);
     finishRound(room, norm(r.guess) === norm(r.secret) ? 'escaped-guess' : 'caught');

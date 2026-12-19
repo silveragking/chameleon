@@ -101,7 +101,7 @@ input:focus, select:focus { border-color: var(--green); }
 }
 @keyframes deal { from { transform: rotateY(90deg) scale(.8); opacity: 0; } }
 .card.real { background: linear-gradient(160deg, #1d4d31, #163a26); border: 2px solid var(--green-d); }
-.card.faker { background: linear-gradient(160deg, #5b1d1d, #3a1414); border: 2px solid var(--red); }
+.card.mimic { background: linear-gradient(160deg, #5b1d1d, #3a1414); border: 2px solid var(--red); }
 .hidden-card {
   background: var(--panel); border: 2px dashed var(--line); color: var(--text); font: inherit; min-height: 160px;
   justify-content: center; width: 100%;

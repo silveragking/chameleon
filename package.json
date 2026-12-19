@@ -1,7 +1,7 @@
 {
   "name": "blend-in",
   "version": "1.0.0",
-  "description": "A party word game for phones: one player is the Faker who does not know the secret word.",
+  "description": "A party word game for phones: one player is the Mimic who does not know the secret word.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

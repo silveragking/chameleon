@@ -35,63 +35,63 @@ async function dealRound(ps) {
   ps[0].s.emit('start');
   await until(() => ps.every((p) => p.state.phase === 'countdown'));
   await until(() => ps.every((p) => p.state.phase === 'clues' && p.state.roundNo === round));
-  return { faker: ps.find((p) => p.state.round.isFaker), others: ps.filter((p) => !p.state.round.isFaker) };
+  return { mimic: ps.find((p) => p.state.round.isMimic), others: ps.filter((p) => !p.state.round.isMimic) };
 }
 
-test('one faker, everyone else sees the same secret word', async () => {
+test('one mimic, everyone else sees the same secret word', async () => {
   const ps = await party(['Ann', 'Ben', 'Cat', 'Dan']);
-  const { faker, others } = await dealRound(ps);
-  assert.ok(faker);
+  const { mimic, others } = await dealRound(ps);
+  assert.ok(mimic);
   assert.equal(others.length, 3);
-  assert.equal(faker.state.round.secret, null, 'faker must not get the secret');
+  assert.equal(mimic.state.round.secret, null, 'mimic must not get the secret');
   const secret = others[0].state.round.secret;
   assert.ok(secret);
   for (const o of others) assert.equal(o.state.round.secret, secret);
-  assert.equal(faker.state.round.topic, others[0].state.round.topic);
+  assert.equal(mimic.state.round.topic, others[0].state.round.topic);
   ps.forEach((p) => p.s.close());
 });
 
-test('caught faker who guesses wrong gives everyone else points', async () => {
+test('caught mimic who guesses wrong gives everyone else points', async () => {
   const ps = await party(['Ann', 'Ben', 'Cat', 'Dan']);
-  const { faker, others } = await dealRound(ps);
+  const { mimic, others } = await dealRound(ps);
   ps[0].s.emit('startVoting');
   await until(() => ps.every((p) => p.state.phase === 'voting'));
-  for (const o of others) o.s.emit('vote', { targetId: faker.id });
-  faker.s.emit('vote', { targetId: others[0].id });
+  for (const o of others) o.s.emit('vote', { targetId: mimic.id });
+  mimic.s.emit('vote', { targetId: others[0].id });
   await until(() => ps.every((p) => p.state.phase === 'guessing'));
   const secret = others[0].state.round.secret;
-  const wrong = faker.state.round.words.find((w) => w !== secret);
-  faker.s.emit('guess', { word: wrong });
+  const wrong = mimic.state.round.words.find((w) => w !== secret);
+  mimic.s.emit('guess', { word: wrong });
   await until(() => ps.every((p) => p.state.phase === 'results'));
-  assert.equal(faker.state.round.outcome, 'caught');
-  assert.equal(faker.state.round.secret, secret, 'secret revealed at the end');
+  assert.equal(mimic.state.round.outcome, 'caught');
+  assert.equal(mimic.state.round.secret, secret, 'secret revealed at the end');
   for (const o of others) assert.equal(o.state.players.find((x) => x.id === o.id).score, 2);
-  assert.equal(ps[0].state.players.find((x) => x.id === faker.id).score, 0);
+  assert.equal(ps[0].state.players.find((x) => x.id === mimic.id).score, 0);
   ps.forEach((p) => p.s.close());
 });
 
-test('caught faker who guesses right steals a point; wrong accusation lets faker escape', async () => {
+test('caught mimic who guesses right steals a point; wrong accusation lets mimic escape', async () => {
   const ps = await party(['Ann', 'Ben', 'Cat']);
-  let { faker, others } = await dealRound(ps);
+  let { mimic, others } = await dealRound(ps);
   ps[0].s.emit('startVoting');
   await until(() => ps.every((p) => p.state.phase === 'voting'));
-  for (const o of others) o.s.emit('vote', { targetId: faker.id });
-  faker.s.emit('vote', { targetId: others[0].id });
-  await until(() => faker.state.phase === 'guessing');
-  faker.s.emit('guess', { word: others[0].state.round.secret.toUpperCase() });
+  for (const o of others) o.s.emit('vote', { targetId: mimic.id });
+  mimic.s.emit('vote', { targetId: others[0].id });
+  await until(() => mimic.state.phase === 'guessing');
+  mimic.s.emit('guess', { word: others[0].state.round.secret.toUpperCase() });
   await until(() => ps.every((p) => p.state.phase === 'results'));
   assert.equal(ps[0].state.round.outcome, 'escaped-guess');
-  assert.equal(ps[0].state.players.find((x) => x.id === faker.id).score, 1);
+  assert.equal(ps[0].state.players.find((x) => x.id === mimic.id).score, 1);
 
-  const prevFaker = faker.id;
-  ({ faker, others } = await dealRound(ps));
-  assert.notEqual(faker.id, prevFaker, 'no faker twice in a row');
+  const prevMimic = mimic.id;
+  ({ mimic, others } = await dealRound(ps));
+  assert.notEqual(mimic.id, prevMimic, 'no mimic twice in a row');
   ps[0].s.emit('startVoting');
   await until(() => ps.every((p) => p.state.phase === 'voting'));
   // everyone piles on an innocent player
   const innocent = others[0];
   others[1].s.emit('vote', { targetId: innocent.id });
-  faker.s.emit('vote', { targetId: innocent.id });
+  mimic.s.emit('vote', { targetId: innocent.id });
   innocent.s.emit('vote', { targetId: others[1].id });
   await until(() => ps.every((p) => p.state.phase === 'results'));
   assert.equal(ps[0].state.round.outcome, 'wrong-accused');
@@ -110,7 +110,7 @@ test('reconnecting phone keeps its seat and its card', async () => {
   again.id = ben.id;
   again.s.emit('join', { code, playerId: ben.id });
   await until(() => again.state && again.state.round);
-  assert.equal(again.state.round.isFaker, before.isFaker);
+  assert.equal(again.state.round.isMimic, before.isMimic);
   assert.equal(again.state.round.secret, before.secret);
   assert.equal(again.state.players.length, 3);
   [ps[0], ps[2], again].forEach((p) => p.s.close());
@@ -130,19 +130,19 @@ test('needs 3 players and only the host can start', async () => {
   [...ps, cat].forEach((p) => p.s.close());
 });
 
-test('random mode: new topic every round, no repeats until a pack runs out; faker never twice in a row', async () => {
+test('random mode: new topic every round, no repeats until a pack runs out; mimic never twice in a row', async () => {
   const { PACKS } = require('../words');
   const ps = await party(['Ann', 'Ben', 'Cat']);
   // Places pack has 5 topics: 5 rounds must cover all 5, the 6th must differ from the 5th
   ps[0].s.emit('settings', { topic: 'Random:Places' });
   await until(() => ps[0].state.settings.topic === 'Random:Places');
   const seen = [];
-  let lastFaker = null;
+  let lastMimic = null;
   for (let i = 0; i < 6; i++) {
-    const { faker } = await dealRound(ps);
+    const { mimic } = await dealRound(ps);
     seen.push(ps[0].state.round.topic);
-    assert.notEqual(faker.id, lastFaker, 'faker repeated');
-    lastFaker = faker.id;
+    assert.notEqual(mimic.id, lastMimic, 'mimic repeated');
+    lastMimic = mimic.id;
     ps[0].s.emit('toLobby');
     await until(() => ps[0].state.phase === 'lobby');
   }

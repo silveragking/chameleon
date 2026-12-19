@@ -1,20 +1,20 @@
 # Blend In
 
-A party word game for phones. Everyone joins the same party from their phone's browser. After a 3‑2‑1 countdown, every phone shows the topic and a **secret word**. One player secretly gets the **Faker** screen instead. Go around the room and each say one word out loud that hints you know the secret. Then vote on your phones for who's faking it.
+A party word game for phones. Everyone joins the same party from their phone's browser. After a 3‑2‑1 countdown, every phone shows the topic and a **secret word**. One player secretly gets the **Mimic** screen instead. Go around the room and each say one word out loud that hints you know the secret. Then vote on your phones for who the Mimic is.
 
 ## How a round works
 
 1. **Join:** One person taps **Start a new party** and shares the 4-letter code or the invite link. Everyone else enters the code. You need 3 to 12 players.
-2. **Countdown:** The host taps **Start round**. All phones count down 3‑2‑1 together, then show the card. Phones vibrate, with a different pattern for the Faker.
-3. **Clues:** Real players see the topic, a grid of 16 words, and the secret word highlighted. The Faker sees the same grid with nothing highlighted. Tap the card to hide it from people nearby. The app shows a random speaking order.
+2. **Countdown:** The host taps **Start round**. All phones count down 3‑2‑1 together, then show the card. Phones vibrate, with a different pattern for the Mimic.
+3. **Clues:** Real players see the topic, a grid of 16 words, and the secret word highlighted. The Mimic sees the same grid with nothing highlighted. Tap the card to hide it from people nearby. The app shows a random speaking order.
 4. **Vote:** The host opens voting. Everyone taps the person they suspect, and the result is revealed once all votes are in.
-5. **Last chance:** If the Faker is caught, they tap the word they think was the secret.
+5. **Last chance:** If the Mimic is caught, they tap the word they think was the secret.
 
-**Scoring:** If the Faker escapes (wrong person accused, or a tie), the Faker gets +2. If the Faker is caught but guesses the word, the Faker gets +1. If the Faker is caught and misses, everyone else gets +2.
+**Scoring:** If the Mimic escapes (wrong person accused, or a tie), the Mimic gets +2. If the Mimic is caught but guesses the word, the Mimic gets +1. If the Mimic is caught and misses, everyone else gets +2.
 
-**Topics:** there are 62 topics in 9 packs: Quirky, Media & Pop Culture, Modern Life, History, Famous Names, Places, Ideas & Feelings, 🌶️ Spicy, and Everyday. Spicy covers politics, tech billionaires, spies, culture war, conspiracies, red/blue state starter packs, generation gap and hot takes. It's in Random by default; the host can untick **Include Spicy topics** to leave it out, for example when kids are playing. The Faker is re-picked randomly every round, and never goes twice in a row. With **Random** (the default), every round also gets a new topic, and no topic repeats until all of them have been played. The host can also pick **Random from one pack** or one fixed topic.
+**Topics:** there are 62 topics in 9 packs: Quirky, Media & Pop Culture, Modern Life, History, Famous Names, Places, Ideas & Feelings, 🌶️ Spicy, and Everyday. Spicy covers politics, tech billionaires, spies, culture war, conspiracies, red/blue state starter packs, generation gap and hot takes. It's in Random by default; the host can untick **Include Spicy topics** to leave it out, for example when kids are playing. The Mimic is re-picked randomly every round, and never goes twice in a row. With **Random** (the default), every round also gets a new topic, and no topic repeats until all of them have been played. The host can also pick **Random from one pack** or one fixed topic.
 
-**Host options:** the host can choose whether the Faker sees the topic; hiding it makes the game harder for the Faker.
+**Host options:** the host can choose whether the Mimic sees the topic; hiding it makes the game harder for the Mimic.
 
 ## Run it
 
@@ -46,7 +46,7 @@ Any other Node host with WebSocket support also works (Railway, Fly.io, etc.). U
 npm test
 ```
 
-The tests simulate several phones connecting to a real server. They play full rounds and check that only the Faker misses the secret, that every scoring outcome is right, that a reconnecting player keeps their card, and that only the host can start.
+The tests simulate several phones connecting to a real server. They play full rounds and check that only the Mimic misses the secret, that every scoring outcome is right, that a reconnecting player keeps their card, and that only the host can start.
 
 ## Project layout
 

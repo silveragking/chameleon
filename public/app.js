@@ -76,7 +76,7 @@
     if (key !== lastPhaseKey) {
       if (s.phase === 'clues') {
         cardHidden = false;
-        if (navigator.vibrate) navigator.vibrate(s.round && s.round.isFaker ? [80, 60, 80, 60, 200] : 120);
+        if (navigator.vibrate) navigator.vibrate(s.round && s.round.isMimic ? [80, 60, 80, 60, 200] : 120);
       }
       lastPhaseKey = key;
     }
@@ -112,7 +112,7 @@
     const code = urlCode || '';
     return `
       <section class="screen home">
-        <div class="logo">${lizard()}<h1>Blend In</h1><p class="tag">One of you is faking it.</p></div>
+        <div class="logo">${lizard()}<h1>Blend In</h1><p class="tag">One of you is just copying.</p></div>
         <label class="field">Your name
           <input id="name" maxlength="16" autocomplete="nickname" value="${esc(store.name)}" placeholder="e.g. Sam" />
         </label>
@@ -127,12 +127,12 @@
           <ol>
             <li>Everyone joins the same party on their phone.</li>
             <li>The host hits start. After a 3‑2‑1 countdown, each phone shows a topic and a <b>secret word</b>.</li>
-            <li>One player secretly gets the <b>Faker</b> screen instead. They don't know the word.</li>
+            <li>One player secretly gets the <b>Mimic</b> screen instead. They don't know the word.</li>
             <li>Go around in the order shown. Each person says <b>one word</b> out loud that hints they know the secret, without giving it away.</li>
-            <li>Vote on your phones for who you think the Faker is.</li>
-            <li>If the Faker is caught, they get one guess at the secret word to steal the win.</li>
+            <li>Vote on your phones for who you think the Mimic is.</li>
+            <li>If the Mimic is caught, they get one guess at the secret word to steal the win.</li>
           </ol>
-          <p class="muted">Scoring: Faker escapes = +2 for the Faker. Faker caught but guesses the word = +1 for the Faker. Faker caught and misses = +2 for everyone else.</p>
+          <p class="muted">Scoring: Mimic escapes = +2 for the Mimic. Mimic caught but guesses the word = +1 for the Mimic. Mimic caught and misses = +2 for everyone else.</p>
         </details>
       </section>`;
   }
@@ -190,11 +190,11 @@
       <label class="field">Topic
         <select id="topic">${topicOptions(s.topic)}</select>
       </label>
-      <p class="hint">${s.topic.startsWith('Random') ? '🎲 New random topic and new Faker every round.' : '🎲 New Faker every round. Topic stays the same.'}</p>
+      <p class="hint">${s.topic.startsWith('Random') ? '🎲 New random topic and new Mimic every round.' : '🎲 New Mimic every round. Topic stays the same.'}</p>
       ${s.topic === 'Random' ? `<label class="check"><input type="checkbox" id="spicy" ${s.spicy ? 'checked' : ''}/>
         <span>Include 🌶️ Spicy topics <span class="muted">(politics, culture war, hot takes)</span></span></label>` : ''}
-      <label class="check"><input type="checkbox" id="fakerSeesTopic" ${s.fakerSeesTopic ? 'checked' : ''}/>
-        <span>Faker gets to see the topic <span class="muted">(easier for the Faker)</span></span></label>
+      <label class="check"><input type="checkbox" id="mimicSeesTopic" ${s.mimicSeesTopic ? 'checked' : ''}/>
+        <span>Mimic gets to see the topic <span class="muted">(easier for the Mimic)</span></span></label>
     </div>`;
   }
 
@@ -218,9 +218,9 @@
       return `<button class="card hidden-card" data-act="toggleCard">
         <span>👀</span><b>Tap to show your card</b></button>`;
     }
-    if (r.isFaker) {
-      return `<div class="card faker" data-act="toggleCard">
-        <div class="role">${lizard()}<div><small>You are the</small><strong>FAKER</strong></div></div>
+    if (r.isMimic) {
+      return `<div class="card mimic" data-act="toggleCard">
+        <div class="role">${lizard()}<div><small>You are the</small><strong>MIMIC</strong></div></div>
         <p>You don't know the secret word. Listen to the others and <b>blend in</b>.</p>
         ${r.topic ? `<div class="topic">Topic: <b>${esc(r.topic)}</b></div>${wordGrid(r.words, null)}`
           : '<div class="topic">You don\'t even get the topic. Good luck!</div>'}
@@ -267,7 +267,7 @@
     if (!r.playing) return spectatorView();
     const candidates = state.players.filter((p) => p.inRound);
     return `${header()}<section class="screen">
-      <h2>Who's the Faker?</h2>
+      <h2>Who's the Mimic?</h2>
       <p class="muted">${r.votesIn} of ${r.votersNeeded} votes in. You can change your vote until everyone's in.</p>
       <div class="vote-list">${candidates.map((p) => `
         <button class="vote ${r.myVote === p.id ? 'chosen' : ''}" data-act="vote" data-id="${esc(p.id)}" ${p.id === state.me ? 'disabled' : ''}>
@@ -293,7 +293,7 @@
 
   function guessingView() {
     const r = state.round;
-    if (r.isFaker) {
+    if (r.isMimic) {
       return `${header()}<section class="screen">
         <div class="banner bad">You got caught!</div>
         <p>Steal the win: which one is the secret word?</p>
@@ -302,7 +302,7 @@
       </section>`;
     }
     return `${header()}<section class="screen">
-      <div class="banner good">${esc(nameOf(r.fakerId))} was the Faker!</div>
+      <div class="banner good">${esc(nameOf(r.mimicId))} was the Mimic!</div>
       <p class="waiting">They're guessing the secret word… 🤞</p>
       ${tallyList()}
     </section>`;
@@ -310,20 +310,20 @@
 
   function resultsView() {
     const r = state.round;
-    const faker = esc(nameOf(r.fakerId));
-    const fakerIsMe = r.fakerId === state.me;
+    const mimic = esc(nameOf(r.mimicId));
+    const mimicIsMe = r.mimicId === state.me;
     const messages = {
-      caught: [`Caught! ${faker} guessed “${esc(r.guess)}” and missed.`, fakerIsMe ? 'bad' : 'good'],
-      'escaped-guess': [`${faker} was caught but guessed the word!`, fakerIsMe ? 'good' : 'bad'],
-      'wrong-accused': [`Wrong person! ${faker} was the Faker and got away.`, fakerIsMe ? 'good' : 'bad'],
-      tie: [`It's a tie, so ${faker} slipped away!`, fakerIsMe ? 'good' : 'bad'],
+      caught: [`Caught! ${mimic} guessed “${esc(r.guess)}” and missed.`, mimicIsMe ? 'bad' : 'good'],
+      'escaped-guess': [`${mimic} was caught but guessed the word!`, mimicIsMe ? 'good' : 'bad'],
+      'wrong-accused': [`Wrong person! ${mimic} was the Mimic and got away.`, mimicIsMe ? 'good' : 'bad'],
+      tie: [`It's a tie, so ${mimic} slipped away!`, mimicIsMe ? 'good' : 'bad'],
     };
     const [msg, tone] = messages[r.outcome] || ['Round over', ''];
     const pts = Object.entries(r.points || {}).map(([id, n]) => `${esc(nameOf(id))} +${n}`).join(' · ');
     return `${header()}<section class="screen">
       <div class="banner ${tone}">${msg}</div>
       <div class="reveal">
-        <div><small class="muted">Faker</small><b>${faker}</b></div>
+        <div><small class="muted">Mimic</small><b>${mimic}</b></div>
         <div><small class="muted">Secret word</small><b>${esc(r.secret)}</b></div>
         <div><small class="muted">Topic</small><b>${esc(r.topic)}</b></div>
       </div>
@@ -422,7 +422,7 @@
   $app.addEventListener('change', (e) => {
     if (e.target.id === 'topic') socket.emit('settings', { topic: e.target.value });
     if (e.target.id === 'spicy') socket.emit('settings', { spicy: e.target.checked });
-    if (e.target.id === 'fakerSeesTopic') socket.emit('settings', { fakerSeesTopic: e.target.checked });
+    if (e.target.id === 'mimicSeesTopic') socket.emit('settings', { mimicSeesTopic: e.target.checked });
   });
 
   $app.addEventListener('keydown', (e) => {

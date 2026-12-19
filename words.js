@@ -1,6 +1,6 @@
 // Topics are grouped into packs. Each topic has exactly 16 words.
 // One word is picked as the secret each round; everyone sees the full grid,
-// only the Faker doesn't know which one is secret.
+// only the Mimic doesn't know which one is secret.
 // Topic names must be unique across all packs.
 const PACKS = {
   Quirky: {
