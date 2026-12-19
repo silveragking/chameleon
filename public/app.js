@@ -192,7 +192,7 @@
       </label>
       <p class="hint">${s.topic.startsWith('Random') ? '🎲 New random topic and new Mimic every round.' : '🎲 New Mimic every round. Topic stays the same.'}</p>
       ${s.topic === 'Random' ? `<label class="check"><input type="checkbox" id="spicy" ${s.spicy ? 'checked' : ''}/>
-        <span>Include 🌶️ Spicy topics <span class="muted">(politics, culture war, hot takes)</span></span></label>` : ''}
+        <span>Include 🌶️ Spicy topics <span class="muted">(politics, taboo, adult humor)</span></span></label>` : ''}
       <label class="check"><input type="checkbox" id="mimicSeesTopic" ${s.mimicSeesTopic ? 'checked' : ''}/>
         <span>Mimic gets to see the topic <span class="muted">(easier for the Mimic)</span></span></label>
     </div>`;

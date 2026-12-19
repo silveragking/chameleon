@@ -12,7 +12,7 @@ A party word game for phones. Everyone joins the same party from their phone's b
 
 **Scoring:** If the Mimic escapes (wrong person accused, or a tie), the Mimic gets +2. If the Mimic is caught but guesses the word, the Mimic gets +1. If the Mimic is caught and misses, everyone else gets +2.
 
-**Topics:** there are 72 topics in 9 packs: Quirky, Media & Pop Culture, Modern Life, History, Famous Names, Places, Ideas & Feelings, 🌶️ Spicy, and Everyday. Spicy (19 topics) covers politics, pundits, elections, taxes, scandals, tech billionaires, AI, spies, culture war, conspiracies, red/blue state starter packs, patriotic America, vices, dating red flags, workplace drama, generation gap and hot takes. It's in Random by default; the host can untick **Include Spicy topics** to leave it out, for example when kids are playing. The Mimic is re-picked randomly every round, and never goes twice in a row. With **Random** (the default), every round also gets a new topic, and no topic repeats until all of them have been played. The host can also pick **Random from one pack** or one fixed topic.
+**Topics:** there are 83 topics in 9 packs: Quirky, Media & Pop Culture, Modern Life, History, Famous Names, Places, Ideas & Feelings, 🌶️ Spicy, and Everyday. Spicy (30 topics) covers politics, hot-button issues, pundits, elections, scandals, tech billionaires, AI, culture war, conspiracies, modern panics, getting canceled, taboo subjects (money, death, religion, family dinner, gross body stuff), mild adult humor (After Dark, dating red flags, vices), red/blue state starter packs, patriotic America, and hot takes. It's in Random by default; the host can untick **Include Spicy topics** to leave it out, for example when kids are playing, since some topics are adult. The Mimic is re-picked randomly every round, and never goes twice in a row. With **Random** (the default), every round also gets a new topic, and no topic repeats until all of them have been played. The host can also pick **Random from one pack** or one fixed topic.
 
 **Host options:** the host can choose whether the Mimic sees the topic; hiding it makes the game harder for the Mimic.
 
@@ -31,6 +31,8 @@ npm start
 The server prints addresses like `http://192.168.1.20:3000`. Phones on the same Wi‑Fi open that address. To get an app icon, use **Share → Add to Home Screen** (iOS) or **Install app** (Android). It then opens full-screen like a native app.
 
 ### Play online (Render)
+
+**Live game:** https://blend-in-rufu.onrender.com
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/silveragking/chameleon)
 
